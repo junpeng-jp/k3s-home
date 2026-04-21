@@ -1,0 +1,65 @@
+namespace: apps
+host: ""
+
+image:
+  registry: ghcr.io
+  repository: gethomepage/homepage
+  tag: "v1.12.3"
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+securityContext:
+  default:
+    runAsNonRoot: true
+    runAsUser: 65534    # overridden by per-release from global.users.homepage
+    runAsGroup: 65534
+    fsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  runtime:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: ["ALL"]
+
+resources:
+  requests:
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# Config files mounted into /app/config via ConfigMap.
+# Each key becomes one file. Override in values/homepage/values.homelab.yaml.gotmpl.
+config:
+  kubernetes.yaml: |
+    mode: cluster
+  docker.yaml: ""
+  settings.yaml: |
+    layout:
+      hideEmptyGroups: false
+  bookmarks.yaml: ""
+  services.yaml: ""
+  custom.js: ""
+  custom.css: ""
+  widgets.yaml: |
+    - kubernetes:
+        cluster:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+          label: "cluster"
+        nodes:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+    - resources:
+        backend: resources
+        expanded: true
+        cpu: true
+        memory: true
+        network: default
+
+existingSecret: "homepage-secrets"

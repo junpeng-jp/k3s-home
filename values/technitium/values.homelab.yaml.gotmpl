@@ -1,0 +1,7 @@
+{{- $userProfile := index .Values.global.users "technitium" }}
+securityContext:
+  default:
+    runAsNonRoot: true
+    runAsUser: {{ $userProfile.uid }}
+    runAsGroup: {{ $userProfile.gid }}
+    fsGroup: {{ $userProfile.gid }}

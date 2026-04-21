@@ -1,0 +1,34 @@
+
+releases:
+  - name: homepage
+    namespace: apps
+    chart: ../charts/homepage
+    labels:
+      component: dashboard
+    atomic: true
+    timeout: 120
+    values:
+      - ../charts/homepage/values.yaml
+      - ../values/homepage/values.homelab.yaml.gotmpl
+    transformers: &sharedTransformers
+      - apiVersion: builtin
+        kind: AnnotationsTransformer
+        metadata:
+          name: shared-annotations
+        annotations:
+          app.kubernetes.io/managed-by: "helmfile"
+          app.kubernetes.io/owner: "homelab-admin"
+        fieldSpecs:
+          - path: metadata/annotations
+            create: true
+
+  - name: dashboard-routes
+    namespace: apps
+    chart: ../charts/ingressroute
+    labels:
+      component: dashboard
+    atomic: true
+    timeout: 60
+    values:
+      - ../values/ingress-dashboard/values.homelab.yaml.gotmpl
+    transformers: *sharedTransformers

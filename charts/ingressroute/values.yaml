@@ -1,0 +1,38 @@
+# Traefik TLSOption resources to create in the release namespace.
+# A TLSOption named "default" in kube-system acts as the cluster-wide default.
+tlsOptions: {}
+# tlsOptions:
+#   default:
+#     minVersion: VersionTLS13
+#     sniStrict: true
+
+# List of IngressRoute definitions to render.
+# Each entry produces one Traefik IngressRoute resource.
+routes: []
+#
+# Simple single-rule route:
+# - name: prometheus          # used as the IngressRoute resource name
+#   host: prometheus.localhost
+#   service: prometheus-server # Kubernetes Service name
+#   port: 80                   # Kubernetes Service port
+#   entryPoint: web            # Traefik entryPoint (default: web)
+#   middlewares: []            # optional list of {name, namespace} middleware refs
+#   tls: {}                    # optional: { certResolver: "name" } or { secretName: "name" }
+#   healthPath: /-/healthy     # optional: enables this route in the post-install
+#                              #   route-check Job (charts/ingressroute/templates/route-check.yaml)
+#
+# Multi-rule route (e.g. bypass auth for specific paths):
+# - name: gitea-web
+#   entryPoint: websecure
+#   tls:
+#     certResolver: cloudflare
+#   rules:
+#     - match: "Host(`git.example.com`) && PathPrefix(`/api/`)"
+#       service: gitea-http
+#       port: 3000
+#     - match: "Host(`git.example.com`)"
+#       service: gitea-http
+#       port: 3000
+#       middlewares:
+#         - name: some-middleware
+#           namespace: foundation

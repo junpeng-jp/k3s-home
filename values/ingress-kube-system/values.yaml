@@ -1,0 +1,7 @@
+tlsOptions:
+  default:
+    minVersion: VersionTLS13
+    sniStrict: true
+  modern-tls:
+    minVersion: VersionTLS13
+    sniStrict: true

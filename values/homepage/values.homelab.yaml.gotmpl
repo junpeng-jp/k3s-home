@@ -1,0 +1,40 @@
+{{- $userProfile := index .Values.global.users "homepage" }}
+{{- $base := .Values.global.domain.base }}
+{{- $host := printf "%s.%s" (index .Values.global.domain.sitemap "homepage") $base }}
+host: {{ $host }}
+securityContext:
+  default:
+    runAsNonRoot: true
+    runAsUser: {{ $userProfile.uid }}
+    runAsGroup: {{ $userProfile.gid }}
+    fsGroup: {{ $userProfile.gid }}
+
+config:
+  kubernetes.yaml: |
+    mode: cluster
+    traefik: true
+  settings.yaml: |
+    layout:
+      showUnreachable: true
+  widgets.yaml: |
+    - kubernetes:
+        cluster:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+          label: "cluster"
+        nodes:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+    - resources:
+        backend: resources
+        expanded: true
+        cpu: true
+        memory: true
+        network: default
+    - search:
+        provider: duckduckgo
+        target: _blank

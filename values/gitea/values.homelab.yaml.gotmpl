@@ -1,0 +1,131 @@
+{{- $host := printf "%s.%s" (index .Values.global.domain.sitemap "gitea") .Values.global.domain.base }}
+{{- $userProfile := index .Values.global.users "gitea" }}
+
+image:
+  registry: docker.gitea.com
+  repository: gitea
+  rootless: true
+  pullPolicy: IfNotPresent
+
+ingress:
+  enabled: false
+
+service:
+  http:
+    type: ClusterIP
+    port: 3000
+  ssh:
+    type: ClusterIP
+    port: 22
+
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: "local-path"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
+
+
+podSecurityContext:
+  fsGroup: {{ $userProfile.gid }}
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+    add: ["SYS_CHROOT"]
+  runAsUser: {{ $userProfile.uid }}
+  runAsGroup: {{ $userProfile.gid }}
+
+
+gitea:
+  admin:
+    existingSecret: gitea-admin
+  config:
+    server:
+      DOMAIN: {{ $host }}
+      ROOT_URL: "{{ if .Values.global.certs }}https{{ else }}http{{ end }}://{{ $host }}"
+      SSH_DOMAIN: {{ $host }}
+      SSH_PORT: 22
+      SSH_LISTEN_PORT: 2222
+      LFS_START_SERVER: false
+    service:
+      DISABLE_REGISTRATION: true
+  additionalConfigFromEnvs:
+    - name: GITEA__database__PASSWD
+      valueFrom:
+        secretKeyRef:
+          name: gitea-db
+          key: password
+    - name: GITEA_VALKEY_PASS
+      valueFrom:
+        secretKeyRef:
+          name: gitea-valkey
+          key: password
+    - name: GITEA__cache__HOST
+      value: "redis://:$(GITEA_VALKEY_PASS)@gitea-valkey-primary:6379/0"
+    - name: GITEA__session__PROVIDER_CONFIG
+      value: "redis://:$(GITEA_VALKEY_PASS)@gitea-valkey-primary:6379/0"
+    - name: GITEA__queue__CONN_STR
+      value: "redis://:$(GITEA_VALKEY_PASS)@gitea-valkey-primary:6379/0"
+  livenessProbe:
+    initialDelaySeconds: 10
+  startupProbe:
+    enabled: true
+    tcpSocket:
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    failureThreshold: 30
+
+# Disable HA postgres in favour of standalone
+postgresql-ha:
+  enabled: false
+
+postgresql:
+  enabled: true
+  primary:
+    persistence:
+      storageClass: "local-path"
+  global:
+    postgresql:
+      auth:
+        database: gitea
+        username: gitea
+        existingSecret: gitea-db
+        secretKeys:
+          userPasswordKey: password
+      service:
+        ports:
+          postgresql: 5432
+
+# Disable cluster valkey in favour of standalone
+valkey-cluster:
+  enabled: false
+
+valkey:
+  enabled: true
+  architecture: standalone
+  auth:
+    existingSecret: gitea-valkey
+    existingSecretPasswordKey: password
+  primary:
+    persistence:
+      storageClass: "local-path"
+
+preExtraInitContainers:
+- name: fix-permissions
+  image: busybox
+  command: ["sh", "-c", "chown -R {{ $userProfile.uid }}:{{ $userProfile.gid }} /data && chmod -R 775 /data"]
+  securityContext:
+    runAsUser: 0 # Run as root briefly to fix the host-owned files
+  volumeMounts:
+    - name: data
+      mountPath: /data
+

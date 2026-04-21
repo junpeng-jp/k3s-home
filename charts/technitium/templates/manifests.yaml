@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: technitium-config-pvc
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "technitium.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.storage.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: technitium-dns
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "technitium.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      {{- include "technitium.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "technitium.selectorLabels" . | nindent 8 }}
+    spec:
+      securityContext:
+        {{- toYaml .Values.securityContext.default | nindent 8 }}
+      containers:
+        - name: technitium
+          image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext.runtime | nindent 12 }}
+          ports:
+            - containerPort: {{ .Values.ports.dns }}
+              name: dns-udp
+              protocol: UDP
+            - containerPort: {{ .Values.ports.dns }}
+              name: dns-tcp
+              protocol: TCP
+            - containerPort: {{ .Values.ports.dot }}
+              name: dns-dot
+              protocol: TCP
+            - containerPort: {{ .Values.ports.doh }}
+              name: dns-doh
+              protocol: TCP
+            - containerPort: {{ .Values.ports.dashboard }}
+              name: dashboard
+            - containerPort: {{ .Values.ports.https }}
+              name: https
+          livenessProbe:
+            httpGet:
+              path: /
+              port: dashboard
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: dashboard
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config-data
+              mountPath: /etc/dns
+      volumes:
+        - name: config-data
+          persistentVolumeClaim:
+            claimName: technitium-config-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: technitium-internal
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "technitium.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "technitium.selectorLabels" . | nindent 4 }}
+  type: {{ .Values.service.type }}
+  ports:
+    - name: dns-udp
+      port: {{ .Values.ports.dns }}
+      protocol: UDP
+    - name: dns-tcp
+      port: {{ .Values.ports.dns }}
+      protocol: TCP
+    - name: dashboard
+      port: {{ .Values.ports.dashboard }}

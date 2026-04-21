@@ -1,0 +1,80 @@
+{{- $base := .Values.global.domain.base }}
+{{- $entryPoint := "web" }}
+{{- if .Values.global.certs }}{{- $entryPoint = "websecure" }}{{- end }}
+{{- $grafanaHost := printf "%s.%s" (index .Values.global.domain.sitemap "grafana") $base }}
+{{- $prometheusHost := printf "%s.%s" (index .Values.global.domain.sitemap "prometheus") $base }}
+{{- $alertmanagerHost := printf "%s.%s" (index .Values.global.domain.sitemap "alertmanager") $base }}
+{{- $grafanaSvc := "http://grafana.observability.svc.cluster.local:80" }}
+{{- $prometheusSvc := "http://prometheus-server.observability.svc.cluster.local:80" }}
+{{- $alertmanagerSvc := "http://alertmanager.observability.svc.cluster.local:9093" }}
+
+
+routes:
+  - name: grafana-web
+    host: {{ $grafanaHost }}
+    service: grafana
+    port: 80
+    entryPoint: {{ $entryPoint }}
+    annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/name: "Grafana"
+      gethomepage.dev/description: "Metrics dashboards"
+      gethomepage.dev/group: "Observability"
+      gethomepage.dev/icon: "grafana.svg"
+      gethomepage.dev/href: "https://{{ $grafanaHost }}"
+      gethomepage.dev/widget.type: "grafana"
+      gethomepage.dev/widget.url: "{{ $grafanaSvc }}"
+      gethomepage.dev/widget.username: "{{ "{{HOMEPAGE_VAR_GRAFANA_USERNAME}}" }}"
+      gethomepage.dev/widget.password: "{{ "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}" }}"
+    {{- if .Values.global.certs.acme }}
+    tls:
+      certResolver: {{ .Values.global.certs.acme.resolver }}
+    {{- else if .Values.global.certs.manager }}
+    tls:
+      secretName: grafana-tls
+    {{- end }}
+
+  - name: prometheus-web
+    host: {{ $prometheusHost }}
+    service: prometheus-server
+    port: 80
+    entryPoint: {{ $entryPoint }}
+    annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/name: "Prometheus"
+      gethomepage.dev/description: "Metrics and alerting"
+      gethomepage.dev/group: "Observability"
+      gethomepage.dev/icon: "prometheus.svg"
+      gethomepage.dev/href: "https://{{ $prometheusHost }}"
+      gethomepage.dev/widget.type: "prometheus"
+      gethomepage.dev/widget.url: "{{ $prometheusSvc }}"
+    {{- if .Values.global.certs.acme }}
+    tls:
+      certResolver: {{ .Values.global.certs.acme.resolver }}
+    {{- else if .Values.global.certs.manager }}
+    tls:
+      secretName: prometheus-tls
+    {{- end }}
+
+  - name: alertmanager-web
+    host: {{ $alertmanagerHost }}
+    service: alertmanager
+    port: 9093
+    entryPoint: {{ $entryPoint }}
+    annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/name: "Alertmanager"
+      gethomepage.dev/description: "Alert routing and silencing"
+      gethomepage.dev/group: "Observability"
+      gethomepage.dev/icon: "alertmanager.svg"
+      gethomepage.dev/href: "https://{{ $alertmanagerHost }}"
+      gethomepage.dev/widget.type: "alertmanager"
+      gethomepage.dev/widget.url: "{{ $alertmanagerSvc }}"
+    {{- if .Values.global.certs.acme }}
+    tls:
+      certResolver: {{ .Values.global.certs.acme.resolver }}
+    {{- else if .Values.global.certs.manager }}
+    tls:
+      secretName: alertmanager-tls
+    {{- end }}
+

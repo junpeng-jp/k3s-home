@@ -1,0 +1,22 @@
+releases:
+  - name: kube-system-routes
+    chart: ../charts/ingressroute
+    namespace: kube-system
+    installed: true
+    labels:
+      component: baseline
+    atomic: true
+    timeout: 60
+    values:
+      - ../values/ingress-kube-system/values.yaml
+    transformers:
+      - apiVersion: builtin
+        kind: AnnotationsTransformer
+        metadata:
+          name: shared-annotations
+        annotations:
+          app.kubernetes.io/managed-by: "helmfile"
+          app.kubernetes.io/owner: "homelab-admin"
+        fieldSpecs:
+          - path: metadata/annotations
+            create: true

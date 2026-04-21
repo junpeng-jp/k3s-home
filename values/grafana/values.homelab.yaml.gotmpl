@@ -1,0 +1,140 @@
+{{- $host := printf "%s.%s" (index .Values.global.domain.sitemap "grafana") .Values.global.domain.base }}
+{{- $userProfile := index .Values.global.users "grafana" }}
+
+replicas: 1
+
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+persistence:
+  enabled: true
+  size: 5Gi
+
+resources:
+  requests:
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+initChownData:
+  enabled: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: {{ $userProfile.uid }}
+  runAsGroup: {{ $userProfile.gid }}
+  fsGroup: {{ $userProfile.gid }}
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+# Required for Grafana plugins and caching when rootfs is read-only
+extraVolumeMounts:
+  - name: tmp
+    mountPath: /tmp
+extraVolumes:
+  - name: tmp
+    emptyDir: {}
+
+grafana.ini:
+  server:
+    domain: "{{ $host }}"
+    root_url: "{{ if .Values.global.certs }}https{{ else }}http{{ end }}://{{ $host }}"
+
+# Auto-configure your backend datasources
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        url: http://prometheus-server.observability.svc.cluster.local:80
+        isDefault: true
+        access: proxy
+      - name: Loki
+        type: loki
+        url: http://loki.observability.svc.cluster.local:3100
+        access: proxy
+        jsonData:
+          httpHeaderName1: "X-Scope-OrgID"
+        secureJsonData:
+          httpHeaderValue1: "homelab"
+      - name: Tempo
+        type: tempo
+        url: http://tempo.observability.svc.cluster.local:3200
+        access: proxy
+
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: ''
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards/default
+
+dashboards:
+  default:
+    # https://grafana.com/grafana/dashboards/315-kubernetes-cluster-monitoring-via-prometheus/
+    kubernetes-cluster:
+      gnetId: 315
+      revision: 3
+      datasource: Prometheus
+    # https://grafana.com/grafana/dashboards/15757-kubernetes-views-global/
+    kubernetes-global:
+      gnetId: 15757
+      revision: 43
+      datasource: Prometheus
+    # https://grafana.com/grafana/dashboards/15759-kubernetes-views-nodes/
+    kubernetes-views-nodes:
+      gnetId: 15759
+      revision: 40
+      datasource: Prometheus
+    # https://grafana.com/grafana/dashboards/15758-kubernetes-views-namespaces/
+    kubernetes-views-namespaces:
+      gnetId: 15758
+      revision: 46
+      datasource: Prometheus
+    # https://grafana.com/grafana/dashboards/15760-kubernetes-views-pods/
+    kubernetes-views-pods:
+      gnetId: 15760
+      revision: 39
+      datasource: Prometheus
+    # https://grafana.com/grafana/dashboards/15762-kubernetes-system-coredns/
+    kubernetes-system-coredns:
+      gnetId: 15762
+      revision: 20
+      datasource: Prometheus
+    # https://grafana.com/grafana/dashboards/14055-loki-stack-monitoring-promtail-loki/
+    loki:
+      gnetId: 14055
+      revision: 5
+      datasource: Loki
+    # https://grafana.com/grafana/dashboards/17347-traefik-official-kubernetes-dashboard/
+    traefik:
+      gnetId: 17347
+      revision: 9
+      datasource: Prometheus
+    # https://grafana.com/grafana/dashboards/9578-alertmanager/
+    alertmanager:
+      gnetId: 9578
+      revision: 4
+      datasource: Prometheus
+
+sidecar:
+  dashboards:
+    enabled: false
+
+ingress:
+  enabled: false

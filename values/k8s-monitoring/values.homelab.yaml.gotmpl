@@ -1,0 +1,83 @@
+{{- $cluster := .Values.global.cluster | default "homelab" }}
+
+cluster:
+  name: "{{ $cluster }}"
+
+destinations:
+  localPrometheus:
+    type: prometheus
+    url: http://prometheus-server.observability.svc.cluster.local:80/api/v1/write
+  localLoki:
+    type: loki
+    url: http://loki.observability.svc.cluster.local:3100/loki/api/v1/push
+    tenantId: homelab
+  localTempo:
+    type: otlp
+    url: http://tempo.observability.svc.cluster.local:4317
+    tls:
+      insecure: true
+
+collectors:
+  alloy-singleton: 
+    enabled: true
+  alloy-metrics: 
+    enabled: true
+    mode: statefulset
+  alloy-podlogs:
+    enabled: true
+    presets: [clustered]
+  alloy-otlp:
+    enabled: true
+    receivers:
+      otlp:
+        grpc:
+          enabled: true
+        http:
+          enabled: true
+
+telemetryServices:
+  kube-state-metrics:
+    deploy: true
+  node-exporter:
+    deploy: true
+
+annotationAutodiscovery:
+  enabled: true
+  collector: alloy-metrics
+
+applicationObservability:
+  enabled: true
+  collector: alloy-otlp
+  receivers:
+    otlp:
+      grpc:
+        enabled: true
+        port: 4317
+      http:
+        enabled: true
+        port: 4318
+
+clusterMetrics:
+  enabled: true
+  collector: alloy-metrics
+  alertmanager:
+    enabled: true
+    service:
+      name: alertmanager
+      namespace: observability
+      port: 9093
+
+hostMetrics:
+  enabled: true
+  collector: alloy-metrics
+
+podLogsViaKubernetesApi:
+  enabled: true
+  collector: alloy-podlogs
+
+clusterEvents:
+  enabled: true
+  collector: alloy-singleton
+
+selfReporting:
+  enabled: false

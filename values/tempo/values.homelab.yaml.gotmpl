@@ -1,0 +1,60 @@
+{{- $userProfile := index .Values.global.users "tempo" }}
+tempo:
+  # Disable anonymous usage reporting to Grafana Labs
+  reportingEnabled: false
+  # Default ballast is 1024MiB — must be overridden to fit within 256Mi limit.
+  memBallastSizeMbs: 0
+  storage:
+    trace:
+      # Local backend — adequate for a single-node homelab.
+      # To migrate to S3-compatible object storage, replace with:
+      # backend: s3
+      # s3:
+      #   bucket: tempo-traces
+      #   endpoint: <minio-or-s3-endpoint>
+      #   region: us-east-1
+      #   access_key: ""       # inject via existingSecret
+      #   secret_key: ""       # inject via existingSecret
+      #   insecure: false
+      backend: local
+      local:
+        path: /var/tempo/blocks
+      wal:
+        path: /var/tempo/wal
+
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+
+# Tempo requires an emptyDir for trace caching on read-only systems
+extraVolumeMounts:
+  - name: tmp
+    mountPath: /tmp
+extraVolumes:
+  - name: tmp
+    emptyDir: {}
+
+persistence:
+  enabled: true
+  size: 10Gi
+
+resources:
+  requests:
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: {{ $userProfile.uid }}
+  runAsGroup: {{ $userProfile.gid }}
+  fsGroup: {{ $userProfile.gid }}
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]

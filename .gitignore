@@ -1,0 +1,9 @@
+
+# devbox
+.devbox
+.env
+
+# helmfile
+environments/*/values.yaml
+**/values.example.yaml
+!environments/*/values.example.yaml

@@ -1,0 +1,26 @@
+{{- $userProfile := index .Values.global.users "alertmanager" }}
+persistence:
+  enabled: true
+  size: 1Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: {{ $userProfile.uid }}
+  runAsGroup: {{ $userProfile.gid }}
+  fsGroup: {{ $userProfile.gid }}
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi

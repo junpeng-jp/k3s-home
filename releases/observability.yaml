@@ -1,0 +1,102 @@
+
+releases:
+  - name: prometheus
+    namespace: observability
+    chart: prometheus-community/prometheus
+    version: "29.2.0"
+    labels:
+      component: observability-backend
+    atomic: true
+    timeout: 180
+    values:
+      - ../values/prometheus/values.homelab.yaml.gotmpl
+    transformers:
+      - &sharedTransformer
+        apiVersion: builtin
+        kind: AnnotationsTransformer
+        metadata:
+          name: shared-annotations
+        annotations:
+          app.kubernetes.io/managed-by: "helmfile"
+          app.kubernetes.io/owner: "homelab-admin"
+        fieldSpecs:
+          - path: metadata/annotations
+            create: true
+
+  - name: k8s-monitoring
+    namespace: observability
+    chart: grafana-official/k8s-monitoring
+    version: "4.0.1"
+    labels:
+      component: observability-frontend
+    atomic: true
+    timeout: 300
+    disableValidation: true  # k8s-monitoring uses CRD-backed values that helmfile's schema validator rejects; template rendering (make check) still catches errors
+    values:
+      - ../values/k8s-monitoring/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer
+
+  - name: loki
+    namespace: observability
+    chart: grafana-community/loki
+    version: "11.5.0"
+    labels:
+      component: observability-backend
+    atomic: true
+    timeout: 180
+    values:
+      - ../values/loki/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer
+
+  - name: tempo
+    namespace: observability
+    chart: grafana-community/tempo
+    version: "2.0.0"
+    labels:
+      component: observability-backend
+    atomic: true
+    timeout: 180
+    values:
+      - ../values/tempo/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer
+
+  - name: alertmanager
+    namespace: observability
+    chart: prometheus-community/alertmanager
+    version: "1.35.0"
+    labels:
+      component: observability-backend
+    atomic: true
+    timeout: 120
+    values:
+      - ../values/alertmanager/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer
+
+  - name: grafana
+    namespace: observability
+    chart: grafana-community/grafana
+    version: "11.6.0"
+    labels:
+      component: observability-frontend
+    atomic: true
+    timeout: 180
+    values:
+      - ../values/grafana/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer
+
+  - name: observability-routes
+    namespace: observability
+    chart: ../charts/ingressroute
+    labels:
+      component: observability-frontend
+    atomic: true
+    timeout: 60
+    values:
+      - ../values/ingress-observability/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer

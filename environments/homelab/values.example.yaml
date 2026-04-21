@@ -1,0 +1,47 @@
+
+global:
+  cluster: homelab
+
+  domain:
+    base: homelab.example.com
+    sitemap:
+      grafana: grafana
+      prometheus: prom
+      loki: logs
+      tempo: traces
+      gitea: git
+      technitium: dns
+      alertmanager: alerts
+      homepage: home
+
+  users:
+    grafana:
+      uid: 10001
+      gid: 10001
+    gitea:
+      uid: 10002
+      gid: 10002
+    technitium:
+      uid: 10004
+      gid: 10004
+    prometheus:
+      uid: 10005
+      gid: 10005
+    alertmanager:
+      uid: 10006
+      gid: 10006
+    loki:
+      uid: 10007
+      gid: 10007
+    tempo:
+      uid: 10008
+      gid: 10008
+    homepage:
+      uid: 10009
+      gid: 10009
+
+  certs:
+    acme:
+      resolver: cloudflare  # OR:
+    # manager:
+    #   resolver: homelab-internal-ca

@@ -1,0 +1,49 @@
+
+releases:
+  - name: technitium
+    namespace: foundation
+    chart: ../charts/technitium
+    labels:
+      component: foundation
+    atomic: true
+    timeout: 120
+    values:
+      - ../charts/technitium/values.yaml
+      - ../values/technitium/values.homelab.yaml.gotmpl
+    transformers:
+      - &sharedTransformer
+        apiVersion: builtin
+        kind: AnnotationsTransformer
+        metadata:
+          name: shared-annotations
+        annotations:
+          app.kubernetes.io/managed-by: "helmfile"
+          app.kubernetes.io/owner: "homelab-admin"
+        fieldSpecs:
+          - path: metadata/annotations
+            create: true
+
+  - name: gitea
+    namespace: foundation
+    chart: gitea-charts/gitea
+    version: "12.5.0"
+    labels:
+      component: foundation
+    atomic: true
+    timeout: 180
+    values:
+      - ../values/gitea/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer
+
+  - name: foundation-routes
+    namespace: foundation
+    chart: ../charts/ingressroute
+    labels:
+      component: foundation
+    atomic: true
+    timeout: 60
+    values:
+      - ../values/ingress-foundation/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer

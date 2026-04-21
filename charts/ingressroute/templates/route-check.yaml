@@ -1,0 +1,58 @@
+# Post-install/post-upgrade hook Job: curls the healthPath of every route that
+# declares one, confirming Traefik is routing traffic to each backend correctly.
+#
+# Requires hostNetwork:true so that *.localhost resolves to 127.0.0.1 (the node's
+# Traefik ingress) the same way it does on the K3s node itself.
+# dnsPolicy:ClusterFirstWithHostNet keeps cluster DNS available for service names.
+#
+# Add healthPath to a route entry to opt it into this check:
+#   routes:
+#     - name: prometheus-localhost
+#       host: prometheus.localhost
+#       ...
+#       healthPath: /-/healthy
+{{- $checks := list -}}
+{{- range .Values.routes -}}
+  {{- if .healthPath -}}
+    {{- $checks = append $checks . -}}
+  {{- end -}}
+{{- end -}}
+{{- if $checks }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-route-check
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  ttlSecondsAfterFinished: 600
+  backoffLimit: 0
+  template:
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      restartPolicy: Never
+      containers:
+        - name: check-routes
+          image: curlimages/curl:8.19.0
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              fail=0
+              check() {
+                printf "%-55s" "$1"
+                curl -fsS --max-time 5 "$2" > /dev/null 2>&1 \
+                  && echo "OK" || { echo "FAIL"; fail=1; }
+              }
+              {{ range $checks -}}
+              check "{{ .host }}{{ .healthPath }}" "http://{{ .host }}{{ .healthPath }}"
+              {{ end -}}
+              [ "$fail" -eq 0 ] \
+                && echo "All route checks passed." \
+                || { echo "One or more checks FAILED."; exit 1; }
+{{- end }}

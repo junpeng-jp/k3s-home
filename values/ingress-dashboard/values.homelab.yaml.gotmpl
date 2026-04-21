@@ -1,0 +1,18 @@
+{{- $base := .Values.global.domain.base }}
+{{- $entryPoint := "web" }}
+{{- if .Values.global.certs }}{{- $entryPoint = "websecure" }}{{- end }}
+{{- $host := printf "%s.%s" (index .Values.global.domain.sitemap "homepage") $base }}
+
+routes:
+  - name: homepage-web
+    host: {{ $host }}
+    service: homepage
+    port: 3000
+    entryPoint: {{ $entryPoint }}
+    {{- if .Values.global.certs.acme }}
+    tls:
+      certResolver: {{ .Values.global.certs.acme.resolver }}
+    {{- else if .Values.global.certs.manager }}
+    tls:
+      secretName: homepage-tls
+    {{- end }}

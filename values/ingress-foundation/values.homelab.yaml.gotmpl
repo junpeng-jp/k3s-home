@@ -1,0 +1,58 @@
+{{- $base := .Values.global.domain.base }}
+{{- $entryPoint := "web" }}
+{{- if .Values.global.certs }}{{- $entryPoint = "websecure" }}{{- end }}
+{{- $giteaHost := printf "%s.%s" (index .Values.global.domain.sitemap "gitea") $base }}
+{{- $technitiumHost := printf "%s.%s" (index .Values.global.domain.sitemap "technitium") $base }}
+{{- $giteaSvc := "http://gitea-http.foundation.svc.cluster.local:3000" }}
+{{- $technitiumSvc := "http://technitium-internal.foundation.svc.cluster.local:5380" }}
+
+
+routes:
+  - name: gitea-web
+    entryPoint: {{ $entryPoint }}
+    annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/name: "Gitea"
+      gethomepage.dev/description: "Self-hosted Git service"
+      gethomepage.dev/group: "Infrastructure"
+      gethomepage.dev/href: "https://{{ $giteaHost }}"
+      gethomepage.dev/widget.type: "gitea"
+      gethomepage.dev/widget.url: "{{ $giteaSvc }}"
+      gethomepage.dev/widget.key: "{{ "{{HOMEPAGE_VAR_GITEA_API_KEY}}" }}"
+    {{- if .Values.global.certs.acme }}
+    tls:
+      certResolver: {{ .Values.global.certs.acme.resolver }}
+    {{- else if .Values.global.certs.manager }}
+    tls:
+      secretName: gitea-tls
+    {{- end }}
+    rules:
+      - match: "Host(`{{ $giteaHost }}`) && (PathPrefix(`/api/`) || PathPrefix(`/oauth2/`) || PathPrefix(`/user/oauth2/`) || PathRegexp(`\\.git/`))"
+        service: gitea-http
+        port: 3000
+      - match: "Host(`{{ $giteaHost }}`)"
+        service: gitea-http
+        port: 3000
+
+  - name: technitium-web
+    host: {{ $technitiumHost }}
+    service: technitium-internal
+    port: 5380
+    entryPoint: {{ $entryPoint }}
+    annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/name: "Technitium DNS"
+      gethomepage.dev/description: "DNS server and ad blocker"
+      gethomepage.dev/group: "Infrastructure"
+      gethomepage.dev/href: "https://{{ $technitiumHost }}"
+      gethomepage.dev/widget.type: "technitium"
+      gethomepage.dev/widget.url: "{{ $technitiumSvc }}"
+      gethomepage.dev/widget.key: "{{ "{{HOMEPAGE_VAR_TECHNITIUM_API_KEY}}" }}"
+    {{- if .Values.global.certs.acme }}
+    tls:
+      certResolver: {{ .Values.global.certs.acme.resolver }}
+    {{- else if .Values.global.certs.manager }}
+    tls:
+      secretName: technitium-tls
+    {{- end }}
+

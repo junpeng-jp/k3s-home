@@ -1,0 +1,5 @@
+apiVersion: v2
+name: technitium
+description: Technitium DNS server with web dashboard
+type: application
+version: 0.1.0

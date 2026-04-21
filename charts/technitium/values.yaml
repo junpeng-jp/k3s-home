@@ -1,0 +1,43 @@
+namespace: foundation
+
+image:
+  registry: docker.io
+  repository: technitium/dns-server
+  tag: "14.3.0"
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+storage:
+  size: 2Gi
+  accessMode: ReadWriteOnce
+
+ports:
+  dns: 53
+  dot: 853
+  doh: 8053
+  dashboard: 5380
+  https: 53443
+
+service:
+  type: LoadBalancer
+
+securityContext:
+  default:
+    runAsNonRoot: true
+  runtime:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+      add:
+        - NET_BIND_SERVICE  # Required to bind privileged DNS ports (53)
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+

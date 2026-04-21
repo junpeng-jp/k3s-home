@@ -1,0 +1,65 @@
+{{- $userProfile := index .Values.global.users "loki" }}
+# Deployment mode: SingleBinary is appropriate for local storage on a single homelab node.
+# Upgrade path to SimpleScalable: switch deploymentMode to SimpleScalable, set
+# loki.storage.type to s3 (or compatible), and provide bucket config + credentials
+# via an existingSecret. No schema migration is required when staying on tsdb/v13.
+deploymentMode: SingleBinary
+
+loki:
+  auth_enabled: false
+  commonConfig:
+    replication_factor: 1
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+  # Local filesystem storage — adequate for a single-node homelab.
+  # To migrate to S3-compatible object storage, replace with:
+  # storage:
+  #   type: s3
+  #   s3:
+  #     endpoint: <minio-or-s3-endpoint>
+  #     bucketnames: loki-chunks
+  #     region: us-east-1
+  #     access_key_id: ""        # inject via existingSecret
+  #     secret_access_key: ""   # inject via existingSecret
+  #     insecure: false
+  storage:
+    type: filesystem
+
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
+
+singleBinary:
+  replicas: 1
+  strategy:
+    type: Recreate
+  persistence:
+    enabled: true
+    size: 20Gi
+  resources:
+    requests:
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: {{ $userProfile.uid }}
+    runAsGroup: {{ $userProfile.gid }}
+    fsGroup: {{ $userProfile.gid }}
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: ["ALL"]
