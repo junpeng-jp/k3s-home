@@ -4,18 +4,22 @@ Helm charts and helmfile configuration for a self-hosted homelab cluster.
 
 ## Prerequisites
 
-- [devbox](https://www.jetify.com/devbox/) — all required tools and their versions are declared in `devbox.json`
-- A secrets provisioner deployed in-cluster — secrets must be bootstrapped before deploying. See [Secrets](docs/11_secrets.md). Any mechanism works (1Password Connect, External Secrets + SOPS, `kubectl create secret`).
+- [devbox](https://www.jetify.com/devbox/)  
+- A SecretOps setup (1Password Connect, External Secrets + SOPS, `kubectl create secret`)
+
+See [Secrets](docs/11_secrets.md) for more details 
 
 ## Development Environment
 
-All tools are pinned in `devbox.json`. Enter the environment:
+See `devbox.json` for more details on the dev environment setup
 
 ```sh
 devbox shell
 ```
 
 If you use direnv, `direnv allow` in the repo root activates the devbox env automatically on every `cd`.
+
+> Note that if you are using a terminal Agent like Claude Code, `.env` files may not be safe from accidental reads by the agent
 
 Available targets:
 
@@ -29,19 +33,6 @@ Available targets:
 | `make setup-namespaces` | Create k8s namespaces |
 | `make verify-secrets` | Check that required secrets exist |
 
-## Configuration
-
-Copy the example values file and fill in your environment:
-
-```bash
-cp environments/homelab/values.example.yaml environments/homelab/values.yaml
-# edit environments/homelab/values.yaml
-```
-
-| Field | Description | Example |
-|---|---|---|
-| `global.domain.base` | Base domain for all services | `homelab.example.com` |
-| `global.certs.acme.resolver` | Traefik ACME cert resolver name for TLS on IngressRoutes | `cloudflare` |
 
 ## Validating
 
