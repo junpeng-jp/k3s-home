@@ -4,6 +4,7 @@
 {{- $giteaHost := printf "%s.%s" (index .Values.global.domain.sitemap "gitea") $base }}
 {{- $technitiumHost := printf "%s.%s" (index .Values.global.domain.sitemap "technitium") $base }}
 {{- $giteaSvc := "http://gitea-http.foundation.svc.cluster.local:3000" }}
+{{- $giteaSSHSvc := "gitea-ssh" }}
 {{- $technitiumSvc := "http://technitium-internal.foundation.svc.cluster.local:5380" }}
 
 
@@ -56,3 +57,9 @@ routes:
       secretName: technitium-tls
     {{- end }}
 
+
+tcpRoutes:
+  - name: gitea-ssh
+    entryPoint: gitea-ssh
+    service: {{ $giteaSSHSvc }}
+    port: 2222

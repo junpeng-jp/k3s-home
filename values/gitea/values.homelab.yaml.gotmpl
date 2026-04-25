@@ -16,7 +16,7 @@ service:
     port: 3000
   ssh:
     type: ClusterIP
-    port: 22
+    port: 2222
 
 persistence:
   enabled: true
@@ -51,9 +51,12 @@ gitea:
     server:
       DOMAIN: {{ $host }}
       ROOT_URL: "{{ if .Values.global.certs }}https{{ else }}http{{ end }}://{{ $host }}"
+      START_SSH_SERVER: true
       SSH_DOMAIN: {{ $host }}
-      SSH_PORT: 22
+      SSH_PORT: 2222
       SSH_LISTEN_PORT: 2222
+      SSH_USER: git
+      BUILTIN_SSH_SERVER_USER: git
       LFS_START_SERVER: false
     service:
       DISABLE_REGISTRATION: true
