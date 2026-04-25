@@ -32,6 +32,10 @@ check_secret() {
 echo "Verifying required Kubernetes secrets..."
 echo
 
+# kube-system namespace
+check_secret kube-system traefik-dashboard-auth \
+  users
+
 # observability namespace
 check_secret observability grafana-admin \
   admin-user admin-password

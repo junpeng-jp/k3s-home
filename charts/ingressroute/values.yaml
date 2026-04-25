@@ -9,6 +9,19 @@ tlsOptions: {}
 # List of IngressRoute definitions to render.
 # Each entry produces one Traefik IngressRoute resource.
 routes: []
+
+# List of IngressRouteTCP definitions to render.
+# Each entry produces one Traefik IngressRouteTCP resource.
+# Requires a matching TCP entrypoint configured in Traefik.
+tcpRoutes: []
+#
+# - name: gitea-ssh             # used as the IngressRouteTCP resource name
+#   entryPoint: ssh             # Traefik TCP entryPoint (must be pre-configured in Traefik)
+#   service: gitea-ssh          # Kubernetes Service name
+#   port: 22                    # Kubernetes Service port
+#   match: "HostSNI(`*`)"       # TCP match rule (default: HostSNI(`*`) for plain TCP)
+#   tls:                        # optional: passthrough, certResolver, or secretName
+#     passthrough: true
 #
 # Simple single-rule route:
 # - name: prometheus          # used as the IngressRoute resource name

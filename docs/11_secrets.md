@@ -19,6 +19,7 @@ Each row is a Kubernetes `v1/Secret` that must exist before the stack is deploye
 
 | K8s Secret Name | Namespace | Keys | Pod consumers |
 |---|---|---|---|
+| `traefik-dashboard-auth` | `kube-system` | `users` | Traefik dashboard `dashboard-auth` Middleware |
 | `grafana-admin` | `observability` | `admin-user`, `admin-password` | Grafana |
 | `gitea-admin` | `foundation` | `username`, `password`, `email` | Gitea |
 | `gitea-db` | `foundation` | `password` | Gitea, PostgreSQL |
@@ -28,6 +29,14 @@ Each row is a Kubernetes `v1/Secret` that must exist before the stack is deploye
 ---
 
 ## Secret Details
+
+### `traefik-dashboard-auth`
+
+| Key | Description |
+|---|---|
+| `users` | One or more htpasswd-formatted credentials, newline-separated (e.g. `admin:$apr1$...`) |
+
+> Generate with `htpasswd -nb <user> <password>`. The Traefik `basicAuth` middleware reads this key directly.
 
 ### `grafana-admin`
 

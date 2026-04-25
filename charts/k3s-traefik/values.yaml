@@ -1,0 +1,6 @@
+dashboard:
+  auth:
+    middlewareName: dashboard-auth
+    # Name of an existing Secret in the release namespace with a 'users' key
+    # containing htpasswd-formatted credentials.
+    existingSecret: ""

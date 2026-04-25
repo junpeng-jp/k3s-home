@@ -1,0 +1,30 @@
+{{- $base := .Values.global.domain.base }}
+{{- $entryPoint := "web" }}
+{{- if .Values.global.certs }}{{- $entryPoint = "websecure" }}{{- end }}
+{{- $traefikHost := printf "%s.%s" (index .Values.global.domain.sitemap "traefik") $base }}
+
+routes:
+  - name: traefik-dashboard
+    entryPoint: {{ $entryPoint }}
+    {{- if .Values.global.certs.acme }}
+    tls:
+      certResolver: {{ .Values.global.certs.acme.resolver }}
+    {{- else if .Values.global.certs.manager }}
+    tls:
+      secretName: traefik-dashboard-tls
+    {{- end }}
+    rules:
+      - match: "Host(`{{ $traefikHost }}`)"
+        service: api@internal
+        kind: TraefikService
+        middlewares:
+          - name: dashboard-auth
+            namespace: kube-system
+
+tlsOptions:
+  default:
+    minVersion: VersionTLS13
+    sniStrict: true
+  modern-tls:
+    minVersion: VersionTLS13
+    sniStrict: true

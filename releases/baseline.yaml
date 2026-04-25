@@ -1,6 +1,6 @@
 releases:
-  - name: kube-system-routes
-    chart: ../charts/ingressroute
+  - name: k3s-traefik
+    chart: ../charts/k3s-traefik
     namespace: kube-system
     installed: true
     labels:
@@ -8,9 +8,10 @@ releases:
     atomic: true
     timeout: 60
     values:
-      - ../values/ingress-kube-system/values.yaml
+      - ../values/k3s-traefik/values.yaml
     transformers:
-      - apiVersion: builtin
+      - &sharedTransformer
+        apiVersion: builtin
         kind: AnnotationsTransformer
         metadata:
           name: shared-annotations
@@ -20,3 +21,16 @@ releases:
         fieldSpecs:
           - path: metadata/annotations
             create: true
+
+  - name: kube-system-routes
+    chart: ../charts/ingressroute
+    namespace: kube-system
+    installed: true
+    labels:
+      component: baseline
+    atomic: true
+    timeout: 60
+    values:
+      - ../values/ingress-kube-system/values.homelab.yaml.gotmpl
+    transformers:
+      - *sharedTransformer

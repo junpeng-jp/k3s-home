@@ -1,0 +1,5 @@
+apiVersion: v2
+name: k3s-traefik
+description: Bootstrap configuration for the K3s built-in Traefik instance
+type: application
+version: 0.1.0

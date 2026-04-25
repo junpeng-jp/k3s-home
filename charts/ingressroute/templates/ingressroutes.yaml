@@ -28,7 +28,12 @@ spec:
       {{- end }}
       services:
         - name: {{ .service }}
+          {{- if .kind }}
+          kind: {{ .kind }}
+          {{- end }}
+          {{- if .port }}
           port: {{ .port }}
+          {{- end }}
     {{- end }}
     {{- else }}
     - match: Host(`{{ .host }}`)
@@ -42,7 +47,12 @@ spec:
       {{- end }}
       services:
         - name: {{ .service }}
+          {{- if .kind }}
+          kind: {{ .kind }}
+          {{- end }}
+          {{- if .port }}
           port: {{ .port }}
+          {{- end }}
     {{- end }}
   {{- if .tls }}
   tls:

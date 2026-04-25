@@ -1,0 +1,8 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ .Values.dashboard.auth.middlewareName }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  basicAuth:
+    secret: {{ required "dashboard.auth.existingSecret must be set" .Values.dashboard.auth.existingSecret }}
